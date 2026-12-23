@@ -109,10 +109,11 @@ def to_ascii_grid(norm: np.ndarray, ramp: str = ASCII_RAMP) -> list[str]:
 def render_ascii_png(
     lines: list[str],
     out_path: str,
+    bgr_small: np.ndarray = None,
     text_rgb: Tuple[int, int, int] = (239, 232, 214),
     bg_rgb: Tuple[int, int, int] = (4, 4, 6),
 ) -> None:
-    """Render ASCII lines onto a sharp black canvas PNG using Consolas / Courier monospace."""
+    """Render ASCII lines onto a sharp black canvas PNG (monochrome or photo RGB color)."""
     font_size = 13
     font = None
     for candidate in (
@@ -138,7 +139,19 @@ def render_ascii_png(
     canvas = Image.new("RGB", (img_w, img_h), bg_rgb)
     draw = ImageDraw.Draw(canvas)
     for r_idx, line in enumerate(lines):
-        draw.text((pad, pad + r_idx * line_h), line, font=font, fill=text_rgb)
+        y = pad + r_idx * line_h
+        if bgr_small is None:
+            draw.text((pad, y), line, font=font, fill=text_rgb)
+        else:
+            for c_idx, ch in enumerate(line):
+                if ch == " ":
+                    continue
+                b, g, r = [int(x) for x in bgr_small[r_idx, c_idx]]
+                # Lift dark maroon jacket/hair tones cleanly against pure black background
+                r = min(255, int(r * 1.30 + 28))
+                g = min(255, int(g * 1.24 + 24))
+                b = min(255, int(b * 1.24 + 24))
+                draw.text((pad + c_idx * char_w, y), ch, font=font, fill=(r, g, b))
 
     canvas.save(out_path)
 
@@ -240,10 +253,10 @@ def write_html_viewer(
 </head>
 <body>
   <div class="toolbar">
-    <button class="active" data-mode="cream">Warm Terminal</button>
+    <button class="active" data-mode="color">Photo Color</button>
+    <button data-mode="cream">Warm Terminal</button>
     <button data-mode="white">Pure White</button>
     <button data-mode="purple">BTS Purple</button>
-    <button data-mode="color">Photo Color</button>
     <button id="replayBtn">Replay Typewriter</button>
     <button id="copyBtn">Copy ASCII</button>
     <button id="fsBtn">Fullscreen</button>
@@ -311,7 +324,7 @@ def write_html_viewer(
       else document.exitFullscreen();
     }});
 
-    applyPalette("cream");
+    applyPalette("color");
   </script>
 </body>
 </html>
@@ -362,20 +375,23 @@ def main() -> None:
 
     txt_path = os.path.join(OUT_DIR, "jungkook_ascii.txt")
     png_path = os.path.join(OUT_DIR, "jungkook_ascii.png")
+    color_png_path = os.path.join(OUT_DIR, "jungkook_ascii_color.png")
     html_path = os.path.join(OUT_DIR, "jungkook_ascii.html")
 
     with open(txt_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     render_ascii_png(lines, png_path)
+    render_ascii_png(lines, color_png_path, bgr_small=resized_bgr)
     write_html_viewer(lines, resized_bgr, html_path)
 
     if not args.no_print:
         print_terminal(lines, resized_bgr, animate=args.animate, color=args.color)
 
     print(f"\nGenerated ASCII portrait ({len(lines)} rows x {args.cols} cols):")
-    print(f"  TXT : {txt_path}")
-    print(f"  PNG : {png_path}")
-    print(f"  HTML: {html_path}")
+    print(f"  TXT       : {txt_path}")
+    print(f"  PNG       : {png_path}")
+    print(f"  COLOR PNG : {color_png_path}")
+    print(f"  HTML      : {html_path}")
 
 
 if __name__ == "__main__":
