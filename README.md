@@ -1,6 +1,6 @@
 # Jungkook Portrait
 
-Photo-color terminal, PNG, and fullscreen interactive HTML **ASCII portrait** generated with **Python**, **OpenCV**, and **Pillow**.
+Fullscreen interactive HTML **ASCII portrait** generated with **Python**, **OpenCV**, and **Pillow**.
 
 ![Jungkook Photo-Color ASCII Portrait](./output/jungkook_ascii_color.png)
 
